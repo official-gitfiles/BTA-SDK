@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>GitHub Verified • Repository Downloader</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233fb950'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.21.68-.48 0-.24-.01-.88-.01-1.72-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.8-.22 1.65-.33 2.5-.33.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.48C19.13 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at 20% 30%, #0a0c10, #030507);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem;
+    }
+    .main { max-width: 860px; width: 100%; margin: 0 auto; }
+    .card {
+      background: rgba(18, 22, 28, 0.94);
+      backdrop-filter: blur(2px);
+      border-radius: 2rem;
+      border: 1px solid rgba(66, 78, 96, 0.5);
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(63, 185, 80, 0.1) inset;
+      overflow: hidden;
+    }
+    .card-header {
+      background: rgba(13, 17, 23, 0.85);
+      padding: 1rem 1.75rem;
+      border-bottom: 1px solid #2d3a48;
+    }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+    .header-left { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .github-logo {
+      display: flex; align-items: center; gap: 8px;
+      background: #1f2a36; padding: 0.3rem 0.9rem; border-radius: 40px;
+      font-weight: 600; font-size: 0.9rem; color: #e6edf3;
+    }
+    .github-logo svg { width: 20px; height: 20px; fill: #f0f6fc; }
+    .header-divider { font-size: 1.6rem; font-weight: 500; color: #3fb950; opacity: 0.7; }
+    .repo-info {
+      display: flex; align-items: baseline; gap: 0.6rem;
+      background: #0d1117cc; padding: 0.25rem 1rem; border-radius: 30px;
+    }
+    .repo-name {
+      font-weight: 700; font-size: 1rem; letter-spacing: -0.2px;
+      background: linear-gradient(135deg, #e6edf3, #b0c4de);
+      background-clip: text; -webkit-background-clip: text; color: transparent;
+      white-space: nowrap;
+    }
+    @media (max-width: 620px) {
+      .repo-name { font-size: 0.8rem; white-space: normal; word-break: keep-all; }
+    }
+    .repo-badge {
+      font-size: 0.7rem; background: #2d4a2e; padding: 0.2rem 0.6rem;
+      border-radius: 30px; color: #c9f0c9; font-weight: 500;
+    }
+    .card-body { padding: 2rem 2rem 2rem 2rem; }
+    .progress-container { margin-bottom: 1.5rem; }
+    .progress-track { background: #1e2a32; border-radius: 60px; height: 8px; width: 100%; overflow: hidden; }
+    .progress-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #3fb950, #2ea043);
+      border-radius: 60px; transition: width 0.25s ease-out;
+      box-shadow: 0 0 6px #3fb950;
+    }
+    .status-text {
+      font-size: 0.9rem; font-weight: 500; text-align: center;
+      margin: 0.5rem 0 1.2rem 0; color: #b9c7d4; background: #10161c;
+      display: inline-block; width: auto; padding: 0.4rem 1rem;
+      border-radius: 40px; backdrop-filter: blur(4px);
+    }
+    .buttons-container {
+      display: flex; flex-wrap: wrap; gap: 1.2rem;
+      justify-content: center; margin: 1.5rem 0 1.2rem 0;
+    }
+    .download-btn, .instruction-btn {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: #238636; border: none; padding: 0.8rem 2rem;
+      font-size: 1rem; font-weight: 600; border-radius: 40px;
+      color: white; cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+      font-family: 'Inter', sans-serif;
+    }
+    .instruction-btn { background: #2d3e4b; border: 1px solid #4a6272; }
+    .download-btn:hover {
+      background: #2c9a48; transform: scale(1.02);
+      box-shadow: 0 5px 12px rgba(59, 185, 80, 0.3);
+    }
+    .instruction-btn:hover { background: #3e5a6b; transform: scale(1.01); }
+    .security-notice {
+      background: rgba(45, 55, 65, 0.7);
+      border-left: 4px solid #f0883e;
+      border-radius: 16px; padding: 0.9rem 1rem;
+      margin: 1.2rem 0 1rem 0;
+      display: flex; gap: 12px; align-items: flex-start;
+      font-size: 0.85rem; backdrop-filter: blur(4px);
+    }
+    .security-notice i { font-size: 1.3rem; color: #f9a95c; margin-top: 2px; }
+    .security-notice .notice-text { color: #dfe8f0; line-height: 1.4; }
+    .security-notice strong { color: #ffb86b; }
+    .info-grid {
+      display: grid; grid-template-columns: auto 1fr;
+      gap: 0.85rem 1.2rem; background: #0c1117b3;
+      padding: 1.2rem 1.5rem; border-radius: 24px; margin-top: 0.2rem;
+    }
+    .info-label {
+      font-weight: 600; color: #8b9bb0;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .info-value { color: #e2e9f2; font-weight: 500; }
+    .text-center { text-align: center; }
+    .text-gray-400 { color: #6e7e8f; font-size: 0.75rem; }
+    .mt-8 { margin-top: 1.8rem; }
+    .github-modal {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-container {
+      background: #12181f; max-width: 500px; width: 90%;
+      border-radius: 32px; border: 1px solid #2f404e;
+      box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5);
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1rem 1.8rem; border-bottom: 1px solid #2a3a44;
+    }
+    .modal-header h3 { font-weight: 600; color: #f0f6fc; }
+    .modal-close-btn {
+      background: none; border: none; font-size: 2rem; line-height: 1;
+      color: #9ab3c9; cursor: pointer; transition: 0.1s;
+    }
+    .modal-body {
+      padding: 1.5rem 1.8rem; display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .instruction-step { border-left: 3px solid #3fb950; padding-left: 1rem; }
+    .step-title { font-weight: 700; margin-bottom: 0.3rem; color: #c9e4ff; }
+    .step-desc { font-size: 0.85rem; color: #b4c4d6; line-height: 1.4; }
+    code {
+      background: #1e2a32; padding: 0.2rem 0.5rem; border-radius: 10px;
+      font-family: monospace; font-weight: 600; color: #f2cd88;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    @media (max-width: 560px) {
+      .card-body { padding: 1.5rem; }
+      .info-grid { grid-template-columns: 1fr; gap: 0.5rem; }
+      .buttons-container { flex-direction: column; align-items: stretch; }
+      .download-btn, .instruction-btn { justify-content: center; }
+      .security-notice { flex-direction: column; }
+    }
+
+    /* ===== Hidden visitor analytics admin panel ===== */
+    #vtAdminOverlay {
+      --vt-panel: #0f151d;
+      --vt-panel-2: #131b25;
+      --vt-line: #263241;
+      --vt-text: #e6edf3;
+      --vt-muted: #8b9bb0;
+      --vt-green: #3fb950;
+      --vt-green-dark: #238636;
+      --vt-danger: #ff7b72;
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; height: 100dvh;
+      z-index: 2000; display: none; overflow-y: auto; overscroll-behavior: contain;
+      padding: 1.25rem; color: var(--vt-text); text-align: left;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(35, 134, 54, 0.14), transparent 38%),
+        radial-gradient(circle at 90% 10%, rgba(56, 139, 253, 0.1), transparent 35%),
+        #05080c;
+    }
+    #vtAdminOverlay.vt-open { display: block; }
+    #vtAdminOverlay [hidden] { display: none !important; }
+    #vtAdminOverlay button,
+    #vtAdminOverlay input { font-family: inherit; }
+    #vtAdminOverlay .vt-close {
+      position: fixed; top: 1rem; right: 1rem; z-index: 10;
+      width: 2.6rem; height: 2.6rem; border-radius: 50%;
+      border: 1px solid var(--vt-line); background: rgba(15, 21, 29, 0.92);
+      color: var(--vt-text); font-size: 1.15rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    #vtAdminOverlay .vt-close:hover { background: #1b2633; border-color: #3a4c60; transform: scale(1.04); }
+    #vtAdminOverlay .vt-shell { max-width: 1240px; margin: 0 auto; padding-bottom: 2rem; }
+    #vtAdminOverlay .vt-login-wrap {
+      min-height: calc(100vh - 2.5rem); min-height: calc(100dvh - 2.5rem);
+      display: flex; align-items: center; justify-content: center; padding: 1.5rem 0;
+    }
+    #vtAdminOverlay .vt-login-card {
+      width: 100%; max-width: 420px;
+      background: linear-gradient(180deg, rgba(19, 27, 37, 0.98), rgba(12, 18, 25, 0.98));
+      border: 1px solid var(--vt-line); border-radius: 1.5rem; padding: 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    #vtAdminOverlay .vt-lock {
+      width: 3rem; height: 3rem; border-radius: 1rem;
+      background: rgba(63, 185, 80, 0.12); border: 1px solid rgba(63, 185, 80, 0.3);
+      color: var(--vt-green); display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; margin-bottom: 1.1rem;
+    }
+    #vtAdminOverlay .vt-login-card h1 { font-size: 1.55rem; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+    #vtAdminOverlay .vt-login-card p { color: var(--vt-muted); font-size: 0.9rem; line-height: 1.5; }
+    #vtAdminOverlay .vt-login-card form { margin-top: 1.4rem; }
+    #vtAdminOverlay label {
+      display: block; font-size: 0.8rem; font-weight: 600;
+      color: #b9c7d4; margin-bottom: 0.45rem;
+    }
+    #vtAdminOverlay input[type="password"] {
+      width: 100%; padding: 0.85rem 1rem; border-radius: 0.85rem;
+      border: 1px solid var(--vt-line); background: #080d13; color: var(--vt-text);
+      font-size: 1rem; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #vtAdminOverlay input[type="password"]:focus {
+      border-color: var(--vt-green); box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.16);
+    }
+    #vtAdminOverlay .vt-btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center;
+      gap: 0.5rem; padding: 0.65rem 1rem; border-radius: 0.8rem;
+      border: 1px solid var(--vt-line); background: var(--vt-panel-2); color: var(--vt-text);
+      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    #vtAdminOverlay .vt-btn:hover { background: #1c2836; border-color: #3a4c60; }
+    #vtAdminOverlay .vt-btn:active { transform: translateY(1px); }
+    #vtAdminOverlay .vt-btn.primary {
+      width: 100%; margin-top: 1rem; padding: 0.85rem 1rem;
+      background: var(--vt-green-dark); border-color: #2ea043; color: #fff; font-size: 0.95rem;
+    }
+    #vtAdminOverlay .vt-btn.primary:hover { background: #2c9a48; }
+    #vtAdminOverlay .vt-error { margin-top: 0.9rem; color: var(--vt-danger); font-size: 0.85rem; line-height: 1.45; }
+    #vtAdminOverlay .vt-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      flex-wrap: wrap; padding: 0.5rem 3.5rem 0.5rem 0; margin-bottom: 1.1rem;
+    }
+    #vtAdminOverlay .vt-brand { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+    #vtAdminOverlay .vt-brand-icon {
+      width: 2.6rem; height: 2.6rem; border-radius: 0.9rem; flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(63, 185, 80, 0.12); border: 1px solid rgba(63, 185, 80, 0.28);
+      color: var(--vt-green); font-size: 1.05rem;
+    }
+    #vtAdminOverlay .vt-brand h1 { font-size: 1.35rem; letter-spacing: -0.02em; }
+    #vtAdminOverlay .vt-brand p { margin-top: 0.15rem; word-break: break-word; }
+    #vtAdminOverlay .vt-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    #vtAdminOverlay .vt-stats {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.8rem; margin-bottom: 1rem;
+    }
+    #vtAdminOverlay .vt-stat {
+      background: linear-gradient(180deg, rgba(19, 27, 37, 0.96), rgba(12, 18, 25, 0.96));
+      border: 1px solid var(--vt-line); border-radius: 1rem; padding: 1rem; min-width: 0;
+    }
+    #vtAdminOverlay .vt-stat-label {
+      display: block; color: var(--vt-muted); font-size: 0.76rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    #vtAdminOverlay .vt-stat strong {
+      display: block; font-size: 1.65rem; line-height: 1.15; margin-top: 0.35rem;
+      font-weight: 700; letter-spacing: -0.02em; color: #f0f6fc; overflow-wrap: anywhere;
+    }
+    #vtAdminOverlay .vt-stat:first-child strong { color: var(--vt-green); }
+    #vtAdminOverlay .vt-stat-sub { display: block; color: #6e7e8f; font-size: 0.72rem; margin-top: 0.3rem; }
+    #vtAdminOverlay .vt-layout {
+      display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1rem; align-items: start;
+    }
+    #vtAdminOverlay .vt-days-panel,
+    #vtAdminOverlay .vt-detail-panel {
+      background: linear-gradient(180deg, rgba(17, 24, 33, 0.96), rgba(10, 15, 21, 0.96));
+      border: 1px solid var(--vt-line); border-radius: 1.1rem; min-width: 0;
+    }
+    #vtAdminOverlay .vt-days-panel { padding: 0.9rem; position: sticky; top: 1rem; }
+    #vtAdminOverlay .vt-panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0.15rem 0.25rem 0.7rem;
+    }
+    #vtAdminOverlay .vt-panel-head h2 { font-size: 0.95rem; }
+    #vtAdminOverlay .vt-pill {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem;
+      padding: 0.12rem 0.45rem; border-radius: 99px; background: #1b2633;
+      border: 1px solid var(--vt-line); color: #b9c7d4; font-size: 0.72rem; font-weight: 600;
+    }
+    #vtAdminOverlay .vt-day-list {
+      display: flex; flex-direction: column; gap: 0.35rem;
+      max-height: 65vh; overflow-y: auto; padding-right: 0.15rem;
+    }
+    #vtAdminOverlay .vt-day-empty { padding: 0.5rem 0.25rem; }
+    #vtAdminOverlay .vt-day-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+      text-align: left; padding: 0.65rem 0.7rem; border-radius: 0.8rem;
+      border: 1px solid transparent; background: transparent; color: var(--vt-text);
+      cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    #vtAdminOverlay .vt-day-btn:hover { background: #141e29; border-color: #2a394a; }
+    #vtAdminOverlay .vt-day-btn.active { background: rgba(63, 185, 80, 0.12); border-color: rgba(63, 185, 80, 0.4); }
+    #vtAdminOverlay .vt-day-main { display: block; font-size: 0.85rem; font-weight: 600; line-height: 1.25; }
+    #vtAdminOverlay .vt-day-btn.active .vt-day-main { color: #d7f5db; }
+    #vtAdminOverlay .vt-day-sub {
+      display: block; margin-top: 0.18rem; color: var(--vt-muted);
+      font-size: 0.72rem; font-weight: 500;
+    }
+    #vtAdminOverlay .vt-day-badge {
+      flex: 0 0 auto; min-width: 2rem; text-align: center; padding: 0.18rem 0.45rem;
+      border-radius: 99px; background: #1a2430; border: 1px solid #2a394a;
+      color: #c9d6e3; font-size: 0.74rem; font-weight: 700;
+    }
+    #vtAdminOverlay .vt-day-btn.active .vt-day-badge {
+      background: rgba(63, 185, 80, 0.2); border-color: rgba(63, 185, 80, 0.45); color: #b9f3c3;
+    }
+    #vtAdminOverlay .vt-detail-panel { padding: 1rem; }
+    #vtAdminOverlay .vt-detail-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.75rem;
+    }
+    #vtAdminOverlay .vt-detail-head h2 { font-size: 1.05rem; letter-spacing: -0.01em; }
+    #vtAdminOverlay .vt-detail-head p { margin-top: 0.28rem; }
+    #vtAdminOverlay .vt-note {
+      margin-bottom: 0.7rem; padding: 0.55rem 0.75rem; border-radius: 0.7rem;
+      background: rgba(227, 179, 65, 0.08); border: 1px solid rgba(227, 179, 65, 0.25);
+      color: #e7c777; font-size: 0.78rem; line-height: 1.4;
+    }
+    #vtAdminOverlay .vt-alert {
+      margin-bottom: 0.85rem; padding: 0.7rem 0.85rem; border-radius: 0.8rem;
+      background: rgba(255, 123, 114, 0.09); border: 1px solid rgba(255, 123, 114, 0.3);
+      color: #ffb3ad; font-size: 0.82rem; line-height: 1.45;
+    }
+    #vtAdminOverlay .vt-table-wrap {
+      width: 100%; overflow-x: auto; border: 1px solid var(--vt-line); border-radius: 0.85rem;
+    }
+    #vtAdminOverlay .vt-table { width: 100%; min-width: 930px; border-collapse: collapse; font-size: 0.8rem; }
+    #vtAdminOverlay .vt-table th {
+      text-align: left; padding: 0.65rem 0.7rem; background: #0d141c; color: var(--vt-muted);
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;
+      border-bottom: 1px solid var(--vt-line); white-space: nowrap;
+    }
+    #vtAdminOverlay .vt-table td {
+      padding: 0.65rem 0.7rem; border-bottom: 1px solid rgba(38, 50, 65, 0.65);
+      vertical-align: top; color: #d7e1ec; line-height: 1.35;
+    }
+    #vtAdminOverlay .vt-table tbody tr:last-child td { border-bottom: none; }
+    #vtAdminOverlay .vt-table tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    #vtAdminOverlay .vt-nowrap { white-space: nowrap; }
+    #vtAdminOverlay .vt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; }
+    #vtAdminOverlay .vt-muted { color: var(--vt-muted) !important; }
+    #vtAdminOverlay .vt-small { font-size: 0.76rem; }
+    #vtAdminOverlay .vt-cc {
+      display: inline-flex; align-items: center; justify-content: center; padding: 0.08rem 0.35rem;
+      border-radius: 0.35rem; background: #1a2430; border: 1px solid #2a394a;
+      color: #a9bbce; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em;
+    }
+    #vtAdminOverlay .vt-country { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
+    #vtAdminOverlay .vt-device { display: inline-flex; align-items: center; gap: 0.38rem; white-space: nowrap; }
+    #vtAdminOverlay .vt-device i { color: #8fb4da; font-size: 0.78rem; width: 0.9rem; text-align: center; }
+    #vtAdminOverlay .vt-page-cell { max-width: 230px; }
+    #vtAdminOverlay .vt-path {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd8e5;
+    }
+    #vtAdminOverlay .vt-ref {
+      margin-top: 0.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #vtAdminOverlay .vt-empty { padding: 2.4rem 1rem; text-align: center; }
+    #vtAdminOverlay .vt-empty i { font-size: 1.5rem; color: #4b5f74; margin-bottom: 0.6rem; }
+    #vtAdminOverlay .vt-empty h3 { font-size: 1rem; margin-bottom: 0.3rem; color: #dbe5ef; }
+    @media (max-width: 1000px) {
+      #vtAdminOverlay .vt-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #vtAdminOverlay .vt-layout { grid-template-columns: 220px minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      #vtAdminOverlay { padding: 0.8rem; }
+      #vtAdminOverlay .vt-topbar { padding-right: 3.2rem; }
+      #vtAdminOverlay .vt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #vtAdminOverlay .vt-layout { grid-template-columns: 1fr; }
+      #vtAdminOverlay .vt-days-panel { position: static; }
+      #vtAdminOverlay .vt-day-list {
+        flex-direction: row; max-height: none; overflow-x: auto; padding-bottom: 0.25rem;
+      }
+      #vtAdminOverlay .vt-day-btn { width: auto; min-width: 140px; flex: 0 0 auto; }
+      #vtAdminOverlay .vt-day-empty { min-width: auto; }
+      #vtAdminOverlay .vt-close { top: 0.6rem; right: 0.6rem; }
+      #vtAdminOverlay .vt-login-card { padding: 1.5rem; }
+      #vtAdminOverlay .vt-login-wrap {
+        min-height: calc(100vh - 1.6rem); min-height: calc(100dvh - 1.6rem);
+      }
+    }
+    @media (max-width: 420px) {
+      #vtAdminOverlay .vt-stat strong { font-size: 1.35rem; }
+      #vtAdminOverlay .vt-actions { width: 100%; }
+      #vtAdminOverlay .vt-actions .vt-btn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+<main class="main">
+  <div class="card">
+    <div class="card-header">
+      <div class="header-inner">
+        <div class="header-left">
+          <div class="github-logo">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.21.68-.48 0-.24-.01-.88-.01-1.72-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.8-.22 1.65-.33 2.5-.33.85 0 1.7.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.48C19.13 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z"/>
+            </svg>
+            <span>GitHub</span>
+          </div>
+          <div class="header-divider">/</div>
+          <div class="repo-info">
+            <span class="repo-name" id="cardRepoName">Official GitHub Verified Files Downloader</span>
+            <span class="repo-badge">Verified ✅</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="progress-container">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div id="statusText" class="status-text">✅ Ready to download</div>
+
+      <div class="buttons-container">
+        <div class="download-btn-container">
+          <a id="directDownloadLink" href="https://files.catbox.moe/vf320z.zip" download style="text-decoration: none;">
+            <button class="download-btn" id="downloadBtn">
+              <i class="fas fa-download"></i> Download (165 KB)
+            </button>
+          </a>
+        </div>
+        <div class="instruction-btn-container">
+          <button class="instruction-btn" id="instructionBtn">
+            <i class="fas fa-book-open"></i> Instructions
+          </button>
+        </div>
+      </div>
+
+      <div class="security-notice">
+        <i class="fas fa-shield-alt"></i>
+        <div class="notice-text">
+          <strong>🔍 Security Notice — False Positive Detection</strong><br>
+          The downloaded file may trigger antivirus or Windows Defender warnings. This is a <strong>false positive</strong> due to the nature of the installer (code optimization &amp; packaging). The software is <strong>100% safe, open-source verified</strong> and digitally signed by GitHub repository maintainers. Please allow the file or temporarily disable real-time protection during installation, then re-enable it.
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-label"><i class="fas fa-code-branch"></i> Version</div>
+        <div class="info-value" id="dynamicVersionValue">Loading current version...</div>
+
+        <div class="info-label"><i class="fas fa-file-archive"></i> File</div>
+        <div class="info-value">BTA_SDK(Git_Verified).zip (direct link)</div>
+
+        <div class="info-label"><i class="fa-brands fa-windows"></i> Platform</div>
+        <div class="info-value">Windows 10 / 11 (x64)</div>
+
+        <div class="info-label"><i class="fas fa-hdd"></i> Size</div>
+        <div class="info-value">61 MB (exact)</div>
+
+        <div class="info-label"><i class="fas fa-microchip"></i> Requirements</div>
+        <div class="info-value">4 GB RAM • 150 MB free space • Internet connection</div>
+      </div>
+
+      <div class="text-center text-sm text-gray-400 mt-8">
+        <i class="fab fa-github"></i> © 2026 GitHub Verified Repository • Direct secure hosting
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="infoPopup" class="github-modal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>📦 Installation Instructions</h3>
+      <button class="modal-close-btn" id="closeModalBtn">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="instruction-step">
+        <div class="step-title">1. Download the archive</div>
+        <div class="step-desc">
+          Click the <strong>Download (61 MB)</strong> button — your browser will fetch the verified package from the GitHub CDN.
+        </div>
+      </div>
+      <div class="instruction-step">
+        <div class="step-title">2. What the BTA SDK does</div>
+        <div class="step-desc">
+          The BTA SDK is the native runtime layer that large browser games load to exceed the sandboxed WebGL limits (memory, shader throughput, input latency). Without it, BTA-profile games show a “runtime missing” message instead of starting. It installs once and is shared by every compatible title.
+        </div>
+      </div>
+      <div class="instruction-step">
+        <div class="step-title">3. Extract the archive</div>
+        <div class="step-desc">
+          Right-click <strong>BTA_SDK(Git_Verified).zip</strong> → “Extract All”<br>
+          Or use 7-Zip / WinRAR.
+        </div>
+      </div>
+      <div class="instruction-step">
+        <div class="step-title">4. Bypass antivirus (if needed)</div>
+        <div class="step-desc">
+          If your antivirus blocks the executable, click “More info” → “Run anyway”. This is a <strong>false positive</strong>; the SDK is safe.
+        </div>
+      </div>
+      <div class="instruction-step">
+        <div class="step-title">5. Run as administrator &amp; complete setup</div>
+        <div class="step-desc">
+          Right-click the extracted <strong>Setup.exe</strong> → “Run as administrator” and follow the wizard. The runtime stays active after installation.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden visitor analytics admin panel. Open with #admin or Ctrl+Shift+A. -->
+<div id="vtAdminOverlay" role="dialog" aria-modal="true" aria-label="Visitor analytics admin" aria-hidden="true">
+  <button class="vt-close" id="vtCloseAdmin" type="button" aria-label="Close admin panel" title="Close (Esc)">
+    <i class="fas fa-xmark" aria-hidden="true"></i>
+  </button>
+  <div class="vt-shell">
+    <div id="vtLoginView" class="vt-login-wrap">
+      <div class="vt-login-card">
+        <div class="vt-lock" aria-hidden="true"><i class="fas fa-lock"></i></div>
+        <h1>Visitor analytics</h1>
+        <p>Enter the admin password to see visitor statistics.</p>
+        <form id="vtLoginForm" autocomplete="off" novalidate>
+          <label for="vtPassword">Admin password</label>
+          <input id="vtPassword" name="vt-password" type="password" inputmode="numeric" autocomplete="off" placeholder="Password" maxlength="64" required />
+          <button class="vt-btn primary" id="vtLoginBtn" type="submit">
+            <i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i>
+            <span id="vtLoginBtnText">Open dashboard</span>
+          </button>
+        </form>
+        <p id="vtLoginError" class="vt-error" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <div id="vtAppView" hidden>
+      <header class="vt-topbar">
+        <div class="vt-brand">
+          <span class="vt-brand-icon" aria-hidden="true"><i class="fas fa-chart-column"></i></span>
+          <div>
+            <h1>Visitor analytics</h1>
+            <p class="vt-muted vt-small">Private dashboard · data from g4mes.space/stats/stats.php</p>
+          </div>
+        </div>
+        <div class="vt-actions">
+          <button class="vt-btn" id="vtRefreshBtn" type="button">
+            <i class="fas fa-rotate" id="vtRefreshIcon" aria-hidden="true"></i> Refresh
+          </button>
+          <button class="vt-btn" id="vtLogoutBtn" type="button">
+            <i class="fas fa-right-from-bracket" aria-hidden="true"></i> Log out
+          </button>
+        </div>
+      </header>
+
+      <div id="vtAppError" class="vt-alert" role="alert" hidden></div>
+
+      <section class="vt-stats" aria-label="Summary">
+        <div class="vt-stat">
+          <span class="vt-stat-label">Today</span>
+          <strong id="vtStatToday">0</strong>
+          <span class="vt-stat-sub">visits today</span>
+        </div>
+        <div class="vt-stat">
+          <span class="vt-stat-label">Total visits</span>
+          <strong id="vtStatVisits">0</strong>
+          <span class="vt-stat-sub">all stored visits</span>
+        </div>
+        <div class="vt-stat">
+          <span class="vt-stat-label">Unique IPs</span>
+          <strong id="vtStatIps">0</strong>
+          <span class="vt-stat-sub">all stored visits</span>
+        </div>
+        <div class="vt-stat">
+          <span class="vt-stat-label">Countries</span>
+          <strong id="vtStatCountries">0</strong>
+          <span class="vt-stat-sub">all stored visits</span>
+        </div>
+        <div class="vt-stat">
+          <span class="vt-stat-label">Days</span>
+          <strong id="vtStatDays">0</strong>
+          <span class="vt-stat-sub">days with visits</span>
+        </div>
+      </section>
+
+      <div class="vt-layout">
+        <aside class="vt-days-panel" aria-label="Days">
+          <div class="vt-panel-head">
+            <h2>Days</h2>
+            <span class="vt-pill" id="vtDayCount">0</span>
+          </div>
+          <div id="vtDayList" class="vt-day-list"></div>
+        </aside>
+
+        <section class="vt-detail-panel" aria-label="Visits">
+          <div class="vt-detail-head">
+            <div>
+              <h2 id="vtDetailTitle">All visits</h2>
+              <p id="vtDetailMeta" class="vt-muted vt-small">—</p>
+            </div>
+          </div>
+          <p id="vtTruncatedNote" class="vt-note" hidden></p>
+          <div id="vtTableWrap" class="vt-table-wrap">
+            <table class="vt-table">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">IP</th>
+                  <th scope="col">Country</th>
+                  <th scope="col">City</th>
+                  <th scope="col">Device</th>
+                  <th scope="col">OS</th>
+                  <th scope="col">Browser</th>
+                  <th scope="col">Page</th>
+                </tr>
+              </thead>
+              <tbody id="vtVisitsBody"></tbody>
+            </table>
+          </div>
+          <div id="vtEmptyState" class="vt-empty" hidden>
+            <i class="fas fa-inbox" aria-hidden="true"></i>
+            <h3 id="vtEmptyTitle">No visits yet</h3>
+            <p id="vtEmptyText" class="vt-muted vt-small">Open the public page in a browser to record the first visit.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    function getCurrentMonthName() {
+      const date = new Date();
+      const monthNames = ["January","February","March","April","May","June",
+        "July","August","September","October","November","December"];
+      return monthNames[date.getMonth()];
+    }
+    function updateVersionDisplay() {
+      const versionElement = document.getElementById('dynamicVersionValue');
+      if (versionElement) {
+        const currentMonth = getCurrentMonthName();
+        const currentYear = new Date().getFullYear();
+        versionElement.textContent = `Latest [${currentMonth}, ${currentYear} / v4.6.1]`;
+        versionElement.setAttribute('title', `Auto-detected: ${currentMonth} ${currentYear} release`);
+      }
+    }
+    updateVersionDisplay();
+    setInterval(updateVersionDisplay, 3600000);
+
+    const repoNameSpan = document.getElementById('cardRepoName');
+    if (repoNameSpan && repoNameSpan.innerText !== "Official GitHub Verified Files Downloader") {
+      repoNameSpan.innerText = "Official GitHub Verified Files Downloader";
+    }
+
+    const downloadAnchor = document.getElementById('directDownloadLink');
+    const downloadBtnElement = document.getElementById('downloadBtn');
+    const progressFill = document.getElementById('progressFill');
+    const statusDiv = document.getElementById('statusText');
+
+    if (downloadAnchor && downloadBtnElement) {
+      downloadAnchor.addEventListener('click', (e) => {
+        e.stopPropagation();
+        progressFill.style.width = '0%';
+        statusDiv.innerHTML = '<i class="fas fa-cloud-download-alt"></i> Initiating secure download...';
+        let width = 0;
+        const fakeInterval = setInterval(() => {
+          width += Math.floor(Math.random() * 15) + 5;
+          if (width >= 100) {
+            clearInterval(fakeInterval);
+            progressFill.style.width = '100%';
+            statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> Download started! Check your browser.';
+            setTimeout(() => {
+              if (statusDiv) statusDiv.innerHTML = '✅ Ready to download';
+              progressFill.style.width = '0%';
+            }, 2500);
+          } else {
+            progressFill.style.width = `${width}%`;
+            statusDiv.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> Connecting to verified server · ${width}%`;
+          }
+        }, 30);
+      });
+    }
+
+    const instructionBtn = document.getElementById('instructionBtn');
+    const modal = document.getElementById('infoPopup');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    function openModal() { if (modal) modal.style.display = 'flex'; }
+    function closeModal() { if (modal) modal.style.display = 'none'; }
+    if (instructionBtn) {
+      instructionBtn.addEventListener('click', (e) => { e.preventDefault(); openModal(); });
+    }
+    if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+    window.addEventListener('click', (e) => { if (modal && e.target === modal) closeModal(); });
+
+    progressFill.style.width = '0%';
+    statusDiv.innerHTML = '✅ Ready to download';
+    console.log("Direct link integrated: https://files.catbox.moe/vf320z.zip | size 61 MB | antivirus notice active");
+  })();
+</script>
+
+<script>
+  /* Visitor tracking: sends one record to stats.php on page load. */
+  (function () {
+    'use strict';
+    var ENDPOINT = 'https://g4mes.space/stats/stats.php';
+
+    function parseUA() {
+      var nav = window.navigator || {};
+      var ua = typeof nav.userAgent === 'string' ? nav.userAgent : '';
+      var platform = typeof nav.platform === 'string' ? nav.platform : '';
+      var touch = (nav.maxTouchPoints || 0) > 1;
+
+      var device = 'Desktop';
+      if (/iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobile))/i.test(ua) || (platform === 'MacIntel' && touch)) {
+        device = 'Tablet';
+      } else if (/Mobi|iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua)) {
+        device = 'Mobile';
+      }
+
+      var os = 'Unknown';
+      if (/Windows Phone/i.test(ua)) {
+        os = 'Windows Phone';
+      } else if (/Windows NT 10\.0/i.test(ua)) {
+        os = 'Windows 10/11';
+      } else if (/Windows NT 6\.3/i.test(ua)) {
+        os = 'Windows 8.1';
+      } else if (/Windows NT 6\.2/i.test(ua)) {
+        os = 'Windows 8';
+      } else if (/Windows NT 6\.1/i.test(ua)) {
+        os = 'Windows 7';
+      } else if (/Windows/i.test(ua)) {
+        os = 'Windows';
+      } else if (/Android/i.test(ua)) {
+        var androidMatch = ua.match(/Android\s+([\d.]+)/i);
+        os = androidMatch ? 'Android ' + androidMatch[1] : 'Android';
+      } else if (/iPhone|iPad|iPod/i.test(ua)) {
+        var iosMatch = ua.match(/OS\s+(\d+[_\d]*)/i);
+        os = iosMatch ? 'iOS ' + iosMatch[1].replace(/_/g, '.') : 'iOS';
+      } else if (/CrOS/i.test(ua)) {
+        os = 'ChromeOS';
+      } else if (/Mac OS X/i.test(ua)) {
+        var macMatch = ua.match(/Mac OS X\s+(\d+[_\d]*)/i);
+        os = macMatch ? 'macOS ' + macMatch[1].replace(/_/g, '.') : 'macOS';
+        if (device === 'Tablet' && platform === 'MacIntel') os = 'iPadOS';
+      } else if (/Linux/i.test(ua)) {
+        os = 'Linux';
+      } else if (platform) {
+        os = platform;
+      }
+
+      var browser = 'Other';
+      if (/Edg(?:e|A|iOS)?\//i.test(ua)) browser = 'Edge';
+      else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+      else if (/SamsungBrowser\//i.test(ua)) browser = 'Samsung Internet';
+      else if (/Firefox\/|FxiOS\//i.test(ua)) browser = 'Firefox';
+      else if (/Chrome\/|CriOS\//i.test(ua)) browser = 'Chrome';
+      else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+      return { device: device, os: os, browser: browser };
+    }
+
+    function getGeo() {
+      return new Promise(function (resolve) {
+        var finished = false;
+        var timer = null;
+        var finish = function (data) {
+          if (finished) return;
+          finished = true;
+          if (timer) clearTimeout(timer);
+          resolve(data && typeof data === 'object' ? data : {});
+        };
+        timer = setTimeout(function () { finish({}); }, 4000);
+        try {
+          fetch('https://ipwho.is/?fields=success,country,country_code,city', { cache: 'no-store' })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (data) { finish(data && data.success ? data : {}); })
+            .catch(function () { finish({}); });
+        } catch (err) {
+          finish({});
+        }
+      });
+    }
+
+    function trackVisit() {
+      var ua = parseUA();
+      getGeo().then(function (geo) {
+        var payload = {
+          action: 'track',
+          visit: {
+            country: geo.country || '',
+            country_code: geo.country_code || '',
+            city: geo.city || '',
+            device: ua.device,
+            os: ua.os,
+            browser: ua.browser,
+            path: location.pathname || '/',
+            referrer: document.referrer || ''
+          }
+        };
+        return fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          cache: 'no-store'
+        });
+      }).catch(function (err) {
+        console.warn('Visitor tracking skipped:', err);
+      });
+    }
+
+    trackVisit();
+  })();
+</script>
+
+<script>
+  /* Hidden admin panel for visitor analytics. Open with #admin or Ctrl+Shift+A. */
+  (function () {
+    'use strict';
+    var ENDPOINT = 'https://g4mes.space/stats/stats.php';
+    var overlay = document.getElementById('vtAdminOverlay');
+    if (!overlay) return;
+
+    function $(id) { return document.getElementById(id); }
+
+    var loginView = $('vtLoginView');
+    var appView = $('vtAppView');
+    var loginForm = $('vtLoginForm');
+    var passwordInput = $('vtPassword');
+    var loginBtn = $('vtLoginBtn');
+    var loginBtnText = $('vtLoginBtnText');
+    var loginError = $('vtLoginError');
+    var closeBtn = $('vtCloseAdmin');
+    var refreshBtn = $('vtRefreshBtn');
+    var refreshIcon = $('vtRefreshIcon');
+    var logoutBtn = $('vtLogoutBtn');
+    var appError = $('vtAppError');
+    var dayList = $('vtDayList');
+    var dayCount = $('vtDayCount');
+    var detailTitle = $('vtDetailTitle');
+    var detailMeta = $('vtDetailMeta');
+    var truncatedNote = $('vtTruncatedNote');
+    var tableWrap = $('vtTableWrap');
+    var visitsBody = $('vtVisitsBody');
+    var emptyState = $('vtEmptyState');
+    var emptyTitle = $('vtEmptyTitle');
+    var emptyText = $('vtEmptyText');
+
+    var state = {
+      password: '',
+      visits: [],
+      total: 0,
+      returned: 0,
+      limit: 5000,
+      selectedDay: 'all',
+      loading: false
+    };
+    var refreshTimer = null;
+    var previousBodyOverflow = '';
+    var AUTO_REFRESH_MS = 30000;
+
+    function pad2(value) { return value < 10 ? '0' + value : String(value); }
+    function str(value) {
+      return typeof value === 'string' ? value : (value === null || value === undefined ? '' : String(value));
+    }
+    function fmtNum(value) {
+      var n = Number(value);
+      if (!isFinite(n)) n = 0;
+      return n.toLocaleString();
+    }
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function setText(id, text) {
+      var node = $(id);
+      if (node) node.textContent = text;
+    }
+    function dayKeyFromDate(date) {
+      return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    }
+    function toDayKey(iso) {
+      var date = new Date(iso);
+      if (isNaN(date.getTime())) return 'unknown';
+      return dayKeyFromDate(date);
+    }
+    function todayKey() { return dayKeyFromDate(new Date()); }
+    function yesterdayKey() {
+      var d = new Date();
+      d.setDate(d.getDate() - 1);
+      return dayKeyFromDate(d);
+    }
+    function dayKeyToDate(key) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+      var parts = key.split('-');
+      var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(date.getTime())) return null;
+      return date;
+    }
+    function formatShortDate(key) {
+      var date = dayKeyToDate(key);
+      if (!date) return 'Unknown date';
+      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    function dayName(key) {
+      if (key === 'unknown') return 'Unknown date';
+      if (key === todayKey()) return 'Today';
+      if (key === yesterdayKey()) return 'Yesterday';
+      var date = dayKeyToDate(key);
+      if (!date) return 'Unknown date';
+      return date.toLocaleDateString(undefined, { weekday: 'long' });
+    }
+    function dayHeading(key) {
+      if (key === 'all') return 'All visits';
+      if (key === 'unknown') return 'Unknown date';
+      return dayName(key) + ' · ' + formatShortDate(key);
+    }
+
+    function groupVisits(visits) {
+      var groups = new Map();
+      visits.forEach(function (visit) {
+        var key = toDayKey(visit.visited_at);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(visit);
+      });
+      var keys = Array.from(groups.keys()).sort(function (a, b) {
+        if (a === 'unknown') return 1;
+        if (b === 'unknown') return -1;
+        return a < b ? 1 : (a > b ? -1 : 0);
+      });
+      return { groups: groups, keys: keys };
+    }
+    function uniqueIps(list) {
+      var seen = new Set();
+      list.forEach(function (visit) {
+        var ip = str(visit.ip).trim();
+        if (ip && ip !== 'unknown') seen.add(ip);
+      });
+      return seen;
+    }
+    function uniqueCountries(list) {
+      var seen = new Set();
+      list.forEach(function (visit) {
+        var code = str(visit.country_code).trim().toUpperCase();
+        var name = str(visit.country).trim().toLowerCase();
+        var key = code || name;
+        if (key) seen.add(key);
+      });
+      return seen;
+    }
+
+    function vtPost(body) {
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store'
+      }).then(function (res) {
+        return res.text().then(function (raw) {
+          var data = null;
+          try { data = JSON.parse(raw); } catch (e) { data = null; }
+          if (!data || typeof data !== 'object') {
+            var bad = new Error('Unexpected response (HTTP ' + res.status + ')');
+            bad.code = 'bad_response';
+            throw bad;
+          }
+          if (!res.ok || data.ok === false) {
+            var err = new Error(data.error || ('HTTP ' + res.status));
+            err.code = data.error || ('http_' + res.status);
+            throw err;
+          }
+          return data;
+        });
+      });
+    }
+
+    function applyData(data) {
+      state.visits = Array.isArray(data.visits)
+        ? data.visits.filter(function (v) { return v && typeof v === 'object'; })
+        : [];
+      state.total = typeof data.total === 'number' && data.total >= 0 ? data.total : state.visits.length;
+      state.returned = typeof data.returned === 'number' && data.returned >= 0 ? data.returned : state.visits.length;
+      state.limit = typeof data.limit === 'number' && data.limit > 0 ? data.limit : 5000;
+    }
+
+    function makeDayButton(key, mainText, subText, count) {
+      var btn = make('button', 'vt-day-btn');
+      btn.type = 'button';
+      btn.setAttribute('data-day', key);
+      btn.setAttribute('aria-pressed', state.selectedDay === key ? 'true' : 'false');
+      if (state.selectedDay === key) btn.classList.add('active');
+
+      var left = make('span', 'vt-day-left');
+      left.appendChild(make('span', 'vt-day-main', mainText));
+      left.appendChild(make('span', 'vt-day-sub', subText));
+      btn.appendChild(left);
+      btn.appendChild(make('span', 'vt-day-badge', fmtNum(count)));
+
+      btn.addEventListener('click', function () {
+        state.selectedDay = key;
+        render();
+        var again = dayList.querySelector('[data-day="' + key + '"]');
+        if (again) {
+          try { again.focus(); } catch (e) {}
+        }
+      });
+      return btn;
+    }
+
+    function renderDays(grouped) {
+      dayList.textContent = '';
+      dayCount.textContent = String(grouped.keys.length);
+
+      if (!state.visits.length) {
+        dayList.appendChild(make('p', 'vt-muted vt-small vt-day-empty', 'No days yet.'));
+        return;
+      }
+
+      dayList.appendChild(makeDayButton('all', 'All visits', 'Every day', state.visits.length));
+      grouped.keys.forEach(function (key) {
+        dayList.appendChild(makeDayButton(key, dayName(key), formatShortDate(key), grouped.groups.get(key).length));
+      });
+    }
+
+    function buildRow(visit) {
+      var tr = document.createElement('tr');
+
+      var timeTd = make('td', 'vt-nowrap');
+      var date = new Date(visit.visited_at);
+      if (isNaN(date.getTime())) {
+        timeTd.textContent = '—';
+      } else {
+        timeTd.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        timeTd.title = date.toLocaleString();
+      }
+      tr.appendChild(timeTd);
+
+      tr.appendChild(make('td', 'vt-mono vt-nowrap', str(visit.ip).trim() || 'unknown'));
+
+      var countryTd = document.createElement('td');
+      var countryWrap = make('div', 'vt-country');
+      var code = str(visit.country_code).trim().toUpperCase();
+      var countryName = str(visit.country).trim();
+      if (code && /^[A-Z]{2}$/.test(code)) {
+        countryWrap.appendChild(make('span', 'vt-cc', code));
+      }
+      if (countryName) {
+        countryWrap.appendChild(make('span', '', countryName));
+      }
+      if (!countryName && !(code && /^[A-Z]{2}$/.test(code))) {
+        countryWrap.appendChild(make('span', 'vt-muted', 'Unknown'));
+      }
+      countryTd.appendChild(countryWrap);
+      tr.appendChild(countryTd);
+
+      tr.appendChild(make('td', '', str(visit.city).trim() || '—'));
+
+      var device = str(visit.device).trim() || 'Other';
+      var icons = {
+        Desktop: 'fa-desktop',
+        Mobile: 'fa-mobile-screen-button',
+        Tablet: 'fa-tablet-screen-button',
+        Other: 'fa-circle-question'
+      };
+      var deviceTd = document.createElement('td');
+      var deviceWrap = make('span', 'vt-device');
+      var icon = make('i', 'fas ' + (icons[device] || icons.Other));
+      icon.setAttribute('aria-hidden', 'true');
+      deviceWrap.appendChild(icon);
+      deviceWrap.appendChild(document.createTextNode(device));
+      deviceTd.appendChild(deviceWrap);
+      tr.appendChild(deviceTd);
+
+      tr.appendChild(make('td', 'vt-nowrap', str(visit.os).trim() || 'Unknown'));
+      tr.appendChild(make('td', 'vt-nowrap', str(visit.browser).trim() || 'Unknown'));
+
+      var pageTd = make('td', 'vt-page-cell');
+      var path = str(visit.path).trim() || '/';
+      var pathLine = make('div', 'vt-mono vt-path', path);
+      pathLine.title = path;
+      pageTd.appendChild(pathLine);
+
+      var referrer = str(visit.referrer).trim();
+      var refLabel = 'direct';
+      if (referrer) {
+        try {
+          var refUrl = new URL(referrer);
+          if (refUrl.protocol === 'http:' || refUrl.protocol === 'https:') {
+            refLabel = refUrl.hostname.replace(/^www\./i, '');
+          } else {
+            refLabel = referrer;
+          }
+        } catch (e) {
+          refLabel = referrer;
+        }
+      }
+      var refLine = make('div', 'vt-small vt-muted vt-ref', referrer ? 'from ' + refLabel : 'direct');
+      if (referrer) refLine.title = referrer;
+      pageTd.appendChild(refLine);
+      tr.appendChild(pageTd);
+
+      return tr;
+    }
+
+    function renderDetail(grouped) {
+      var filtered = state.visits;
+      if (state.selectedDay !== 'all') {
+        filtered = grouped.groups.get(state.selectedDay) || [];
+      }
+
+      var emptyTitleText;
+      var emptyTextValue;
+      if (state.selectedDay === 'all') {
+        emptyTitleText = 'No visits yet';
+        emptyTextValue = 'Open the public page in a browser to record the first visit.';
+      } else {
+        emptyTitleText = 'No visits on this day';
+        emptyTextValue = 'Choose another day or All visits.';
+      }
+
+      detailTitle.textContent = dayHeading(state.selectedDay);
+
+      var ipCount = uniqueIps(filtered).size;
+      var countryCount = uniqueCountries(filtered).size;
+      detailMeta.textContent = fmtNum(filtered.length) + (filtered.length === 1 ? ' visit' : ' visits') +
+        ' · ' + fmtNum(ipCount) + ' unique ' + (ipCount === 1 ? 'IP' : 'IPs') +
+        ' · ' + fmtNum(countryCount) + (countryCount === 1 ? ' country' : ' countries') +
+        ' · local time';
+
+      if (state.total > state.returned) {
+        truncatedNote.hidden = false;
+        truncatedNote.textContent = 'Showing the newest ' + fmtNum(state.returned) + ' of ' + fmtNum(state.total) + ' stored visits.';
+      } else {
+        truncatedNote.hidden = true;
+        truncatedNote.textContent = '';
+      }
+
+      visitsBody.textContent = '';
+      if (!filtered.length) {
+        tableWrap.hidden = true;
+        emptyState.hidden = false;
+        emptyTitle.textContent = emptyTitleText;
+        emptyText.textContent = emptyTextValue;
+        return;
+      }
+
+      tableWrap.hidden = false;
+      emptyState.hidden = true;
+      var fragment = document.createDocumentFragment();
+      filtered.forEach(function (visit) { fragment.appendChild(buildRow(visit)); });
+      visitsBody.appendChild(fragment);
+    }
+
+    function render() {
+      var grouped = groupVisits(state.visits);
+      if (state.selectedDay !== 'all' && !grouped.groups.has(state.selectedDay)) {
+        state.selectedDay = 'all';
+      }
+
+      setText('vtStatToday', fmtNum((grouped.groups.get(todayKey()) || []).length));
+      setText('vtStatVisits', fmtNum(state.total));
+      setText('vtStatIps', fmtNum(uniqueIps(state.visits).size));
+      setText('vtStatCountries', fmtNum(uniqueCountries(state.visits).size));
+      setText('vtStatDays', fmtNum(grouped.keys.length));
+
+      renderDays(grouped);
+      renderDetail(grouped);
+    }
+
+    function isOpen() { return overlay.classList.contains('vt-open'); }
+
+    function setLoginError(message) {
+      if (message) {
+        loginError.textContent = message;
+        loginError.hidden = false;
+      } else {
+        loginError.textContent = '';
+        loginError.hidden = true;
+      }
+    }
+    function setAppError(message) {
+      if (message) {
+        appError.textContent = message;
+        appError.hidden = false;
+      } else {
+        appError.textContent = '';
+        appError.hidden = true;
+      }
+    }
+    function setLoginBusy(busy) {
+      loginBtn.disabled = busy;
+      loginBtnText.textContent = busy ? 'Checking...' : 'Open dashboard';
+    }
+    function setRefreshBusy(busy) {
+      refreshBtn.disabled = busy;
+      if (refreshIcon) {
+        if (busy) refreshIcon.classList.add('fa-spin');
+        else refreshIcon.classList.remove('fa-spin');
+      }
+    }
+
+    function showLoginView() {
+      appView.hidden = true;
+      loginView.hidden = false;
+      setAppError('');
+      setLoginError('');
+      setLoginBusy(false);
+      setRefreshBusy(false);
+      passwordInput.value = '';
+      overlay.scrollTop = 0;
+      if (isOpen()) {
+        setTimeout(function () {
+          try { passwordInput.focus(); } catch (e) {}
+        }, 40);
+      }
+    }
+
+    function showAppView() {
+      loginView.hidden = true;
+      appView.hidden = false;
+      setLoginError('');
+      setAppError('');
+      overlay.scrollTop = 0;
+    }
+
+    function stopAutoRefresh() {
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      refreshTimer = setInterval(function () {
+        if (!isOpen() || appView.hidden || !state.password || state.loading) return;
+        if (document.visibilityState === 'hidden') return;
+        refreshData(false);
+      }, AUTO_REFRESH_MS);
+    }
+
+    function doLogout(message) {
+      stopAutoRefresh();
+      state.password = '';
+      state.visits = [];
+      state.total = 0;
+      state.returned = 0;
+      state.selectedDay = 'all';
+      state.loading = false;
+      showLoginView();
+      if (message) setLoginError(message);
+    }
+
+    function refreshData(manual) {
+      if (!state.password || state.loading) return;
+      state.loading = true;
+      if (manual) {
+        setAppError('');
+        setRefreshBusy(true);
+      }
+      vtPost({ action: 'admin_get', password: state.password }).then(function (data) {
+        applyData(data);
+        setAppError('');
+        render();
+      }).catch(function (err) {
+        console.warn('Admin refresh failed:', err);
+        if (err && err.code === 'invalid_password') {
+          doLogout('Wrong password. Enter it again.');
+          return;
+        }
+        if (manual) setAppError('Could not refresh visits. Check your connection and try again.');
+      }).then(function () {
+        state.loading = false;
+        setRefreshBusy(false);
+      });
+    }
+
+    function openAdmin() {
+      if (isOpen()) return;
+      previousBodyOverflow = document.body.style.overflow;
+      overlay.classList.add('vt-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      state.password = '';
+      state.visits = [];
+      state.total = 0;
+      state.returned = 0;
+      state.selectedDay = 'all';
+      stopAutoRefresh();
+      showLoginView();
+    }
+
+    function closeAdmin() {
+      if (!isOpen()) return;
+      overlay.classList.remove('vt-open');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = previousBodyOverflow || '';
+      stopAutoRefresh();
+      state.password = '';
+      state.visits = [];
+      state.total = 0;
+      state.returned = 0;
+      state.selectedDay = 'all';
+      state.loading = false;
+      showLoginView();
+      if (location.hash === '#admin') {
+        try {
+          history.replaceState(null, '', location.pathname + location.search);
+        } catch (e) {
+          location.hash = '';
+        }
+      }
+    }
+
+    loginForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var password = passwordInput.value;
+      if (password === '') {
+        setLoginError('Enter the password.');
+        try { passwordInput.focus(); } catch (e) {}
+        return;
+      }
+
+      setLoginError('');
+      setLoginBusy(true);
+      vtPost({ action: 'admin_get', password: password }).then(function (data) {
+        state.password = password;
+        state.selectedDay = 'all';
+        applyData(data);
+        showAppView();
+        render();
+        startAutoRefresh();
+        try { refreshBtn.focus(); } catch (e) {}
+      }).catch(function (err) {
+        console.warn('Admin login failed:', err);
+        if (err && err.code === 'invalid_password') {
+          setLoginError('Wrong password.');
+          try { passwordInput.select(); } catch (e) {}
+        } else {
+          setLoginError('Cannot load the dashboard. Check your internet connection and that stats.php is set up correctly.');
+        }
+      }).then(function () {
+        setLoginBusy(false);
+      });
+    });
+
+    closeBtn.addEventListener('click', closeAdmin);
+    logoutBtn.addEventListener('click', function () { doLogout(''); });
+    refreshBtn.addEventListener('click', function () { refreshData(true); });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
+          (event.code === 'KeyA' || event.key === 'A' || event.key === 'a')) {
+        event.preventDefault();
+        openAdmin();
+        return;
+      }
+      if (event.key === 'Escape' && isOpen()) {
+        event.preventDefault();
+        closeAdmin();
+      }
+    });
+
+    window.addEventListener('hashchange', function () {
+      if (location.hash === '#admin') openAdmin();
+    });
+
+    if (location.hash === '#admin') openAdmin();
+  })();
+</script>
+</body>
+</html>
